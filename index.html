@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Nixie Clock Controls</title>
+    <style>
+      :root {
+        font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+        color: #172321;
+        background: #e9eee9;
+        font-synthesis: none;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background-image: linear-gradient(
+          135deg,
+          #e9eee9 0%,
+          #dbe8e2 55%,
+          #f5e9d8 100%
+        );
+      }
+      main {
+        width: min(100%, 540px);
+        padding: 30px;
+        border: 1px solid #c5d1ca;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.86);
+        box-shadow: 0 18px 50px rgba(31, 57, 48, 0.12);
+      }
+      .eyebrow {
+        margin: 0 0 8px;
+        color: #a64d30;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-size: 27px;
+        font-weight: 650;
+      }
+      #connection {
+        margin: 8px 0 24px;
+        color: #60706a;
+        font-size: 14px;
+      }
+      .group {
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid #cbd6cf;
+      }
+      .group h2 {
+        margin: 0 0 8px;
+        color: #a64d30;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .control {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        min-height: 52px;
+        padding: 10px 0;
+      }
+      .control label {
+        font-size: 15px;
+        font-weight: 550;
+      }
+      .setting {
+        display: grid;
+        grid-template-columns: minmax(120px, 1fr) minmax(160px, 1.3fr);
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+      }
+      .setting label {
+        font-size: 14px;
+        font-weight: 550;
+      }
+      .setting input,
+      .setting select {
+        width: 100%;
+        min-height: 42px;
+        padding: 8px 10px;
+        border: 1px solid #bdcbc3;
+        border-radius: 4px;
+        background: white;
+        color: #172321;
+        font: inherit;
+      }
+      .setting input[type="range"] {
+        min-height: 28px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        accent-color: #0b57d0;
+      }
+      .timing-setting {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      .timing-setting input[type="range"] {
+        grid-column: 1 / -1;
+      }
+      .setting button {
+        min-height: 38px;
+        grid-column: 2;
+        margin: 0;
+      }
+      .setting output {
+        overflow-wrap: anywhere;
+        text-align: right;
+        color: #42564d;
+      }
+      input[type="checkbox"] {
+        width: 48px;
+        height: 28px;
+        margin: 0;
+        accent-color: #b35335;
+        cursor: pointer;
+      }
+      button {
+        width: 100%;
+        min-height: 46px;
+        margin-top: 22px;
+        border: 0;
+        border-radius: 5px;
+        background: #243d35;
+        color: white;
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #35584b;
+      }
+      #connect {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 24px;
+      }
+      #connect-spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+      #connect-spinner[hidden] {
+        display: none;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      button:disabled,
+      input:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+      #message {
+        min-height: 20px;
+        margin: 14px 0 0;
+        color: #60706a;
+        font-size: 13px;
+      }
+      @media (max-width: 480px) {
+        main {
+          padding: 24px;
+        }
+        .setting {
+          grid-template-columns: 1fr;
+          gap: 8px;
+          padding: 12px 0;
+        }
+        .setting button {
+          grid-column: 1;
+        }
+        .setting output {
+          text-align: left;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Nixie Clock</h1>
+      <button id="connect" type="button">
+        <span id="connect-spinner" aria-hidden="true" hidden></span>
+        <span id="connect-label">Connect Bluetooth</span>
+      </button>
+      <section class="group" aria-labelledby="sleep-heading">
+        <h2 id="sleep-heading">Sleep Schedule</h2>
+        <div class="control">
+          <label for="sleep">Sleep Mode</label>
+          <input id="sleep" type="checkbox" disabled />
+        </div>
+        <div class="setting">
+          <label for="sleep-start">Start time</label>
+          <input id="sleep-start" type="time" disabled />
+        </div>
+        <div class="setting">
+          <label for="sleep-end">End time</label>
+          <input id="sleep-end" type="time" disabled />
+        </div>
+      </section>
+      <section class="group" aria-labelledby="clock-heading">
+        <h2 id="clock-heading">Clock</h2>
+        <div class="control">
+          <label for="12-hour">12-Hour Mode</label>
+          <input id="12-hour" type="checkbox" disabled />
+        </div>
+        <div class="setting">
+          <label for="system-time">Date and time</label>
+          <input id="system-time" type="datetime-local" step="60" disabled />
+          <button id="set-system-time" type="button" disabled>Set time</button>
+        </div>
+        <div class="setting">
+          <label for="timezone">Time zone</label>
+          <select id="timezone" disabled>
+            <option>Adelaide</option>
+            <option>Anchorage</option>
+            <option>Athens</option>
+            <option>Auckland</option>
+            <option>Azores</option>
+            <option>Bangkok</option>
+            <option>Beijing</option>
+            <option>Buenos Aires</option>
+            <option>Cairo</option>
+            <option>Chatham Islands</option>
+            <option>Chicago</option>
+            <option>Denver</option>
+            <option>Dhaka</option>
+            <option>Dubai</option>
+            <option>Fiji</option>
+            <option>Halifax</option>
+            <option>Honolulu</option>
+            <option>Jerusalem</option>
+            <option>Karachi</option>
+            <option>Kathmandu</option>
+            <option>Kolkata</option>
+            <option>Kiritimati</option>
+            <option>Kyiv</option>
+            <option>London</option>
+            <option>Los Angeles</option>
+            <option>Mexico City</option>
+            <option>Moscow</option>
+            <option>New York</option>
+            <option>Noumea</option>
+            <option>Pago Pago</option>
+            <option>Paris</option>
+            <option>Phoenix</option>
+            <option>Sao Paulo</option>
+            <option>Singapore</option>
+            <option>St. John's</option>
+            <option>Sydney</option>
+            <option>Tokyo</option>
+            <option>UTC</option>
+            <option>Yangon</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="ntp-sync">NTP sync</label>
+          <input id="ntp-sync" type="checkbox" disabled />
+        </div>
+      </section>
+      <section class="group" aria-labelledby="alarm-heading">
+        <h2 id="alarm-heading">Alarm</h2>
+        <div class="control">
+          <label for="alarm-enabled">Alarm Enabled</label>
+          <input id="alarm-enabled" type="checkbox" disabled />
+        </div>
+        <div class="setting">
+          <label for="alarm-time">Alarm Time</label>
+          <input id="alarm-time" type="time" disabled />
+        </div>
+      </section>
+      <section class="group" aria-labelledby="brightness-heading">
+        <h2 id="brightness-heading">Nixie Lamps</h2>
+        <div class="setting">
+          <label for="nixie-brightness">Brightness (%)</label>
+          <input
+            id="nixie-brightness"
+            type="range"
+            min="10"
+            max="100"
+            step="1"
+            disabled
+          />
+          <output id="nixie-brightness-value">55%</output>
+        </div>
+        <div class="setting">
+          <label for="backlight-brightness">Backlight (%)</label>
+          <input
+            id="backlight-brightness"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            disabled
+          />
+          <output id="backlight-brightness-value">0%</output>
+        </div>
+        <div class="setting">
+          <label for="backlight-color">Backlight color</label>
+          <select id="backlight-color" disabled>
+            <option>Red</option>
+            <option>Orange</option>
+            <option>Yellow</option>
+            <option>Lime</option>
+            <option>Green</option>
+            <option>Cyan</option>
+            <option>Azure</option>
+            <option>Blue</option>
+            <option>Violet</option>
+            <option>Magenta</option>
+            <option>Rose</option>
+            <option>White</option>
+            <option>Pink</option>
+            <option>Hot Pink</option>
+            <option>Aqua</option>
+            <option>Dodger Blue</option>
+            <option>Light Green</option>
+          </select>
+        </div>
+      </section>
+      <section class="group" aria-labelledby="digit-timing-heading">
+        <h2 id="digit-timing-heading">Digit Timing</h2>
+        <div class="setting timing-setting">
+          <label for="digit-on-time">Digit on time (s)</label>
+          <output id="digit-on-time-value">-- s</output>
+          <input
+            id="digit-on-time"
+            type="range"
+            min="0.30"
+            max="2.00"
+            step="0.01"
+            disabled
+          />
+        </div>
+        <div class="setting timing-setting">
+          <label for="digit-off-time">Digit off time (s)</label>
+          <output id="digit-off-time-value">-- s</output>
+          <input
+            id="digit-off-time"
+            type="range"
+            min="0.10"
+            max="0.50"
+            step="0.01"
+            disabled
+          />
+        </div>
+        <div class="setting timing-setting">
+          <label for="iteration-pause">Iteration pause (s)</label>
+          <output id="iteration-pause-value">-- s</output>
+          <input
+            id="iteration-pause"
+            type="range"
+            min="0.50"
+            max="3.00"
+            step="0.01"
+            disabled
+          />
+        </div>
+      </section>
+      <section class="group" aria-labelledby="wifi-heading">
+        <h2 id="wifi-heading">Wi-Fi</h2>
+        <div class="setting">
+          <span>Network</span>
+          <output id="wifi-ssid">Not connected</output>
+        </div>
+        <div class="setting">
+          <span>Signal</span>
+          <output id="wifi-signal">Unavailable</output>
+        </div>
+        <div class="setting">
+          <label for="wifi-setup-ssid">SSID</label>
+          <input
+            id="wifi-setup-ssid"
+            type="text"
+            autocomplete="username"
+            maxlength="32"
+            disabled
+          />
+        </div>
+        <div class="setting">
+          <label for="wifi-setup-password">Password</label>
+          <input
+            id="wifi-setup-password"
+            type="password"
+            autocomplete="new-password"
+            maxlength="64"
+            disabled
+          />
+        </div>
+        <div class="setting">
+          <span></span>
+          <button id="wifi-setup-apply" type="button" disabled>
+            Apply Wi-Fi
+          </button>
+        </div>
+      </section>
+      <p id="message" role="status" aria-live="polite"></p>
+    </main>
+    <script>
+      const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+      const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+      const WIFI_SSID_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a9";
+      const WIFI_SIGNAL_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26aa";
+      const WIFI_SETUP_UUIDS = {
+        ssid: "beb5483e-36e1-4688-b7f5-ea07361b26b0",
+        password: "beb5483e-36e1-4688-b7f5-ea07361b26b1",
+        apply: "beb5483e-36e1-4688-b7f5-ea07361b26b2",
+        status: "beb5483e-36e1-4688-b7f5-ea07361b26b3",
+      };
+      const SETTING_UUIDS = {
+        systemTime: "beb5483e-36e1-4688-b7f5-ea07361b26ab",
+        timezone: "beb5483e-36e1-4688-b7f5-ea07361b26ac",
+        sleepStart: "beb5483e-36e1-4688-b7f5-ea07361b26ad",
+        sleepEnd: "beb5483e-36e1-4688-b7f5-ea07361b26ae",
+        ntpSync: "beb5483e-36e1-4688-b7f5-ea07361b26af",
+        clock12Hour: "beb5483e-36e1-4688-b7f5-ea07361b26b4",
+        alarmEnabled: "beb5483e-36e1-4688-b7f5-ea07361b26b5",
+        alarmTime: "beb5483e-36e1-4688-b7f5-ea07361b26b6",
+        digitOnTime: "beb5483e-36e1-4688-b7f5-ea07361b26bc",
+        digitOffTime: "beb5483e-36e1-4688-b7f5-ea07361b26bd",
+        iterationPause: "beb5483e-36e1-4688-b7f5-ea07361b26be",
+        nixieBrightness: "beb5483e-36e1-4688-b7f5-ea07361b26b9",
+        backlightBrightness: "beb5483e-36e1-4688-b7f5-ea07361b26bb",
+        backlightColor: "beb5483e-36e1-4688-b7f5-ea07361b26ba",
+      };
+      const connectButton = document.querySelector("#connect");
+      const connectSpinner = document.querySelector("#connect-spinner");
+      const connectLabel = document.querySelector("#connect-label");
+      const sleepToggle = document.querySelector("#sleep");
+      const wifiSsid = document.querySelector("#wifi-ssid");
+      const wifiSignal = document.querySelector("#wifi-signal");
+      const wifiSetupSsid = document.querySelector("#wifi-setup-ssid");
+      const wifiSetupPassword = document.querySelector("#wifi-setup-password");
+      const wifiSetupApply = document.querySelector("#wifi-setup-apply");
+      const systemTime = document.querySelector("#system-time");
+      const setSystemTimeButton = document.querySelector("#set-system-time");
+      const timezone = document.querySelector("#timezone");
+      const sleepStart = document.querySelector("#sleep-start");
+      const sleepEnd = document.querySelector("#sleep-end");
+      const ntpSync = document.querySelector("#ntp-sync");
+      const clock12Hour = document.getElementById("12-hour");
+      const alarmEnabled = document.querySelector("#alarm-enabled");
+      const alarmTime = document.querySelector("#alarm-time");
+      const digitOnTime = document.querySelector("#digit-on-time");
+      const digitOnTimeValue = document.querySelector("#digit-on-time-value");
+      const digitOffTime = document.querySelector("#digit-off-time");
+      const digitOffTimeValue = document.querySelector("#digit-off-time-value");
+      const iterationPause = document.querySelector("#iteration-pause");
+      const iterationPauseValue = document.querySelector(
+        "#iteration-pause-value",
+      );
+      const nixieBrightness = document.querySelector("#nixie-brightness");
+      const backlightBrightness = document.querySelector(
+        "#backlight-brightness",
+      );
+      const backlightBrightnessValue = document.querySelector(
+        "#backlight-brightness-value",
+      );
+      const backlightColor = document.querySelector("#backlight-color");
+      const nixieBrightnessValue = document.querySelector(
+        "#nixie-brightness-value",
+      );
+      const message = document.querySelector("#message");
+      let characteristic;
+      const settingCharacteristics = {};
+      const wifiSetupCharacteristics = {};
+      const acceptedValues = {};
+
+      function showValue(value) {
+        sleepToggle.checked = value.getUint8(0) !== 0;
+      }
+
+      function showBacklightBrightness(level) {
+        const percent =
+          level === 0 ? 0 : Math.round(30 + ((level - 1) * 70) / 8);
+        backlightBrightness.value = String(percent);
+        backlightBrightnessValue.value = `${percent}%`;
+        acceptedValues.backlightBrightness = String(percent);
+      }
+
+      function showText(output, value) {
+        const text = new TextDecoder().decode(value);
+        if (
+          output instanceof HTMLInputElement ||
+          output instanceof HTMLSelectElement
+        ) {
+          output.value = text;
+        } else {
+          output.textContent = text;
+        }
+      }
+
+      function updateTimingLabel(control, output) {
+        output.value = `${Number(control.value).toFixed(2)} s`;
+      }
+
+      function showTiming(control, output, key, value) {
+        showText(control, value);
+        acceptedValues[key] = control.value;
+        updateTimingLabel(control, output);
+      }
+
+      function setConnectLoading(loading, label) {
+        connectSpinner.hidden = !loading;
+        connectButton.setAttribute("aria-busy", String(loading));
+        connectLabel.textContent = label;
+      }
+
+      function disconnected() {
+        characteristic = undefined;
+        setConnectLoading(false, "Connect Bluetooth");
+        sleepToggle.disabled = true;
+        for (const control of [
+          systemTime,
+          setSystemTimeButton,
+          timezone,
+          sleepStart,
+          sleepEnd,
+          ntpSync,
+          clock12Hour,
+          alarmEnabled,
+          alarmTime,
+          digitOnTime,
+          digitOffTime,
+          iterationPause,
+          nixieBrightness,
+          backlightBrightness,
+          backlightColor,
+          wifiSetupSsid,
+          wifiSetupPassword,
+          wifiSetupApply,
+        ]) {
+          control.disabled = true;
+        }
+        wifiSsid.textContent = "Not connected";
+        wifiSignal.textContent = "Unavailable";
+        connectButton.disabled = false;
+      }
+
+      connectButton.addEventListener("click", async () => {
+        if (!navigator.bluetooth) {
+          message.textContent =
+            "Web Bluetooth is unavailable. Open this page in Chrome or Edge over HTTPS or localhost.";
+          return;
+        }
+        connectButton.disabled = true;
+        setConnectLoading(true, "Select the clock...");
+        message.textContent = "Select the clock in the browser dialog...";
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [{ services: [SERVICE_UUID] }],
+          });
+
+          device.addEventListener("gattserverdisconnected", disconnected);
+          setConnectLoading(true, "Connecting...");
+          message.textContent = "Establishing Bluetooth connection...";
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService(SERVICE_UUID);
+          setConnectLoading(true, "Reading settings...");
+          message.textContent = "Reading clock settings...";
+          characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+          const ssidCharacteristic =
+            await service.getCharacteristic(WIFI_SSID_UUID);
+          const signalCharacteristic =
+            await service.getCharacteristic(WIFI_SIGNAL_UUID);
+          for (const [key, uuid] of Object.entries(WIFI_SETUP_UUIDS)) {
+            wifiSetupCharacteristics[key] =
+              await service.getCharacteristic(uuid);
+          }
+          for (const [key, uuid] of Object.entries(SETTING_UUIDS)) {
+            settingCharacteristics[key] = await service.getCharacteristic(uuid);
+          }
+          await characteristic.startNotifications();
+          await ssidCharacteristic.startNotifications();
+          await signalCharacteristic.startNotifications();
+          await wifiSetupCharacteristics.status.startNotifications();
+          for (const settingCharacteristic of Object.values(
+            settingCharacteristics,
+          )) {
+            await settingCharacteristic.startNotifications();
+          }
+          characteristic.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showValue(event.target.value),
+          );
+          settingCharacteristics.systemTime.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(systemTime, event.target.value),
+          );
+          ssidCharacteristic.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(wifiSsid, event.target.value),
+          );
+          signalCharacteristic.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(wifiSignal, event.target.value),
+          );
+          settingCharacteristics.timezone.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(timezone, event.target.value),
+          );
+          settingCharacteristics.sleepStart.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(sleepStart, event.target.value),
+          );
+          settingCharacteristics.sleepEnd.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(sleepEnd, event.target.value),
+          );
+          settingCharacteristics.ntpSync.addEventListener(
+            "characteristicvaluechanged",
+            (event) => {
+              ntpSync.checked = event.target.value.getUint8(0) !== 0;
+            },
+          );
+          settingCharacteristics.clock12Hour.addEventListener(
+            "characteristicvaluechanged",
+            (event) => {
+              clock12Hour.checked = event.target.value.getUint8(0) !== 0;
+            },
+          );
+          settingCharacteristics.alarmEnabled.addEventListener(
+            "characteristicvaluechanged",
+            (event) => {
+              alarmEnabled.checked = event.target.value.getUint8(0) !== 0;
+            },
+          );
+          settingCharacteristics.alarmTime.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(alarmTime, event.target.value),
+          );
+          settingCharacteristics.digitOnTime.addEventListener(
+            "characteristicvaluechanged",
+            (event) =>
+              showTiming(
+                digitOnTime,
+                digitOnTimeValue,
+                "digitOnTime",
+                event.target.value,
+              ),
+          );
+          settingCharacteristics.digitOffTime.addEventListener(
+            "characteristicvaluechanged",
+            (event) =>
+              showTiming(
+                digitOffTime,
+                digitOffTimeValue,
+                "digitOffTime",
+                event.target.value,
+              ),
+          );
+          settingCharacteristics.iterationPause.addEventListener(
+            "characteristicvaluechanged",
+            (event) =>
+              showTiming(
+                iterationPause,
+                iterationPauseValue,
+                "iterationPause",
+                event.target.value,
+              ),
+          );
+          settingCharacteristics.nixieBrightness.addEventListener(
+            "characteristicvaluechanged",
+            (event) => {
+              nixieBrightness.value = event.target.value.getUint8(0);
+              acceptedValues.nixieBrightness = nixieBrightness.value;
+              updateNixieBrightnessLabel();
+            },
+          );
+          settingCharacteristics.backlightBrightness.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showBacklightBrightness(event.target.value.getUint8(0)),
+          );
+          settingCharacteristics.backlightColor.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(backlightColor, event.target.value),
+          );
+          wifiSetupCharacteristics.status.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(message, event.target.value),
+          );
+          showValue(await characteristic.readValue());
+          showText(wifiSsid, await ssidCharacteristic.readValue());
+          showText(wifiSignal, await signalCharacteristic.readValue());
+          showText(
+            systemTime,
+            await settingCharacteristics.systemTime.readValue(),
+          );
+          showText(timezone, await settingCharacteristics.timezone.readValue());
+          showText(
+            sleepStart,
+            await settingCharacteristics.sleepStart.readValue(),
+          );
+          showText(sleepEnd, await settingCharacteristics.sleepEnd.readValue());
+          ntpSync.checked =
+            (await settingCharacteristics.ntpSync.readValue()).getUint8(0) !==
+            0;
+          clock12Hour.checked =
+            (await settingCharacteristics.clock12Hour.readValue()).getUint8(
+              0,
+            ) !== 0;
+          alarmEnabled.checked =
+            (await settingCharacteristics.alarmEnabled.readValue()).getUint8(
+              0,
+            ) !== 0;
+          showText(
+            alarmTime,
+            await settingCharacteristics.alarmTime.readValue(),
+          );
+          showTiming(
+            digitOnTime,
+            digitOnTimeValue,
+            "digitOnTime",
+            await settingCharacteristics.digitOnTime.readValue(),
+          );
+          showTiming(
+            digitOffTime,
+            digitOffTimeValue,
+            "digitOffTime",
+            await settingCharacteristics.digitOffTime.readValue(),
+          );
+          showTiming(
+            iterationPause,
+            iterationPauseValue,
+            "iterationPause",
+            await settingCharacteristics.iterationPause.readValue(),
+          );
+          nixieBrightness.value = (
+            await settingCharacteristics.nixieBrightness.readValue()
+          ).getUint8(0);
+          acceptedValues.nixieBrightness = nixieBrightness.value;
+          updateNixieBrightnessLabel();
+          showBacklightBrightness(
+            (
+              await settingCharacteristics.backlightBrightness.readValue()
+            ).getUint8(0),
+          );
+          showText(
+            backlightColor,
+            await settingCharacteristics.backlightColor.readValue(),
+          );
+          sleepToggle.disabled = false;
+          for (const control of [
+            systemTime,
+            setSystemTimeButton,
+            timezone,
+            sleepStart,
+            sleepEnd,
+            ntpSync,
+            clock12Hour,
+            alarmEnabled,
+            alarmTime,
+            digitOnTime,
+            digitOffTime,
+            iterationPause,
+            nixieBrightness,
+            backlightBrightness,
+            backlightColor,
+            wifiSetupSsid,
+            wifiSetupPassword,
+            wifiSetupApply,
+          ]) {
+            control.disabled = false;
+          }
+          message.textContent = "Connected and synchronized";
+          setConnectLoading(false, "Connected");
+        } catch (error) {
+          setConnectLoading(false, "Connect Bluetooth");
+          message.textContent =
+            error.name === "NotFoundError"
+              ? "No device selected."
+              : `Connection failed: ${error.message}`;
+          connectButton.disabled = false;
+        }
+      });
+
+      sleepToggle.addEventListener("change", async () => {
+        if (!characteristic) return;
+        sleepToggle.disabled = true;
+        try {
+          await characteristic.writeValue(
+            new Uint8Array([sleepToggle.checked ? 1 : 0]),
+          );
+          message.textContent = sleepToggle.checked
+            ? "Sleep mode enabled"
+            : "Sleep mode disabled";
+        } catch (error) {
+          message.textContent = `Could not update sleep mode: ${error.message}`;
+          sleepToggle.checked = !sleepToggle.checked;
+        } finally {
+          sleepToggle.disabled = false;
+        }
+      });
+
+      async function writeSetting(key, value) {
+        if (!settingCharacteristics[key]) return;
+        const bytes =
+          typeof value === "number"
+            ? new Uint8Array([value])
+            : new TextEncoder().encode(value);
+        await settingCharacteristics[key].writeValue(bytes);
+      }
+
+      setSystemTimeButton.addEventListener("click", async () => {
+        try {
+          await writeSetting("systemTime", systemTime.value);
+          message.textContent = "Clock time updated";
+        } catch (error) {
+          message.textContent = `Could not set time: ${error.message}`;
+        }
+      });
+
+      timezone.addEventListener("change", async () => {
+        try {
+          await writeSetting("timezone", timezone.value);
+          message.textContent = `Time zone set to ${timezone.value}`;
+        } catch (error) {
+          message.textContent = `Could not set time zone: ${error.message}`;
+        }
+      });
+
+      sleepStart.addEventListener("change", async () => {
+        try {
+          await writeSetting("sleepStart", sleepStart.value);
+          message.textContent = "Sleep start time saved";
+        } catch (error) {
+          message.textContent = `Could not set sleep start time: ${error.message}`;
+        }
+      });
+
+      sleepEnd.addEventListener("change", async () => {
+        try {
+          await writeSetting("sleepEnd", sleepEnd.value);
+          message.textContent = "Sleep end time saved";
+        } catch (error) {
+          message.textContent = `Could not set sleep end time: ${error.message}`;
+        }
+      });
+
+      ntpSync.addEventListener("change", async () => {
+        try {
+          await writeSetting("ntpSync", ntpSync.checked ? 1 : 0);
+          message.textContent = ntpSync.checked
+            ? "NTP sync enabled"
+            : "NTP sync disabled";
+        } catch (error) {
+          message.textContent = `Could not update NTP sync: ${error.message}`;
+          ntpSync.checked = !ntpSync.checked;
+        }
+      });
+
+      async function writeToggle(control, key, label) {
+        try {
+          await writeSetting(key, control.checked ? 1 : 0);
+          message.textContent = `${label} ${control.checked ? "enabled" : "disabled"}`;
+        } catch (error) {
+          message.textContent = `Could not update ${label}: ${error.message}`;
+          control.checked = !control.checked;
+        }
+      }
+
+      clock12Hour.addEventListener("change", () =>
+        writeToggle(clock12Hour, "clock12Hour", "12-Hour Mode"),
+      );
+      alarmEnabled.addEventListener("change", () =>
+        writeToggle(alarmEnabled, "alarmEnabled", "Alarm"),
+      );
+      function updateNixieBrightnessLabel() {
+        nixieBrightnessValue.value = `${nixieBrightness.value}%`;
+      }
+
+      nixieBrightness.addEventListener("input", updateNixieBrightnessLabel);
+      backlightBrightness.addEventListener("input", () => {
+        backlightBrightnessValue.value = `${backlightBrightness.value}%`;
+      });
+      backlightBrightness.addEventListener("change", async () => {
+        const percent = Number(backlightBrightness.value);
+        const level =
+          percent === 0
+            ? 0
+            : Math.min(
+                9,
+                Math.max(1, Math.round(1 + ((percent - 30) * 8) / 70)),
+              );
+        try {
+          await writeSetting("backlightBrightness", level);
+          acceptedValues.backlightBrightness = String(percent);
+          message.textContent = `Backlight brightness set to ${percent}%`;
+        } catch (error) {
+          backlightBrightness.value = acceptedValues.backlightBrightness || "0";
+          backlightBrightnessValue.value = `${backlightBrightness.value}%`;
+          message.textContent = `Could not set backlight brightness: ${error.message}`;
+        }
+      });
+
+      nixieBrightness.addEventListener("change", async () => {
+        try {
+          await writeSetting("nixieBrightness", Number(nixieBrightness.value));
+          acceptedValues.nixieBrightness = nixieBrightness.value;
+          message.textContent = `Nixie lamp brightness set to ${nixieBrightnessValue.value}`;
+        } catch (error) {
+          nixieBrightness.value = acceptedValues.nixieBrightness;
+          updateNixieBrightnessLabel();
+          message.textContent = `Could not set Nixie lamp brightness: ${error.message}`;
+        }
+      });
+
+      async function writeTiming(control, output, key, label) {
+        const value = Number(control.value);
+        if (
+          !Number.isFinite(value) ||
+          value < Number(control.min) ||
+          value > Number(control.max)
+        ) {
+          message.textContent = `${label} must be ${control.min}-${control.max} s`;
+          control.value = acceptedValues[key] || control.defaultValue;
+          updateTimingLabel(control, output);
+          return;
+        }
+        try {
+          await writeSetting(key, value.toFixed(2));
+          acceptedValues[key] = control.value;
+          message.textContent = `${label} set to ${value.toFixed(2)} s`;
+        } catch (error) {
+          control.value = acceptedValues[key] || control.defaultValue;
+          updateTimingLabel(control, output);
+          message.textContent = `Could not update ${label}: ${error.message}`;
+        }
+      }
+
+      digitOnTime.addEventListener("input", () =>
+        updateTimingLabel(digitOnTime, digitOnTimeValue),
+      );
+      digitOnTime.addEventListener("change", () =>
+        writeTiming(
+          digitOnTime,
+          digitOnTimeValue,
+          "digitOnTime",
+          "Digit on time",
+        ),
+      );
+      digitOffTime.addEventListener("input", () =>
+        updateTimingLabel(digitOffTime, digitOffTimeValue),
+      );
+      digitOffTime.addEventListener("change", () =>
+        writeTiming(
+          digitOffTime,
+          digitOffTimeValue,
+          "digitOffTime",
+          "Digit off time",
+        ),
+      );
+      iterationPause.addEventListener("input", () =>
+        updateTimingLabel(iterationPause, iterationPauseValue),
+      );
+      iterationPause.addEventListener("change", () =>
+        writeTiming(
+          iterationPause,
+          iterationPauseValue,
+          "iterationPause",
+          "Iteration pause",
+        ),
+      );
+
+      alarmTime.addEventListener("change", async () => {
+        try {
+          await writeSetting("alarmTime", alarmTime.value);
+          message.textContent = "Alarm time saved";
+        } catch (error) {
+          message.textContent = `Could not set alarm time: ${error.message}`;
+        }
+      });
+
+      backlightColor.addEventListener("change", async () => {
+        try {
+          await writeSetting("backlightColor", backlightColor.value);
+          message.textContent = `Backlight color set to ${backlightColor.value}`;
+        } catch (error) {
+          message.textContent = `Could not set backlight color: ${error.message}`;
+        }
+      });
+
+      wifiSetupApply.addEventListener("click", async () => {
+        const ssid = wifiSetupSsid.value.trim();
+        if (!ssid) {
+          message.textContent = "Enter a Wi-Fi network name";
+          wifiSetupSsid.focus();
+          return;
+        }
+        wifiSetupApply.disabled = true;
+        try {
+          await wifiSetupCharacteristics.ssid.writeValue(
+            new TextEncoder().encode(ssid),
+          );
+          await wifiSetupCharacteristics.password.writeValue(
+            new TextEncoder().encode(wifiSetupPassword.value),
+          );
+          await wifiSetupCharacteristics.apply.writeValue(new Uint8Array([1]));
+          wifiSetupPassword.value = "";
+          message.textContent = "Wi-Fi credentials sent; connecting...";
+        } catch (error) {
+          message.textContent = `Could not apply Wi-Fi settings: ${error.message}`;
+        } finally {
+          wifiSetupApply.disabled = false;
+        }
+      });
+
+      if (!navigator.bluetooth) {
+        message.textContent =
+          "Open in Chrome or Edge over HTTPS or localhost to use Web Bluetooth.";
+      }
+    </script>
+  </body>
+</html>
