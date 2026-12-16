@@ -384,6 +384,10 @@
           <output id="wifi-ssid">Not connected</output>
         </div>
         <div class="setting">
+          <span>IP address</span>
+          <output id="wifi-ip-address">Unavailable</output>
+        </div>
+        <div class="setting">
           <span>Signal</span>
           <output id="wifi-signal">Unavailable</output>
         </div>
@@ -421,6 +425,7 @@
       const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
       const WIFI_SSID_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a9";
       const WIFI_SIGNAL_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26aa";
+      const WIFI_IP_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26b7";
       const WIFI_SETUP_UUIDS = {
         ssid: "beb5483e-36e1-4688-b7f5-ea07361b26b0",
         password: "beb5483e-36e1-4688-b7f5-ea07361b26b1",
@@ -448,6 +453,7 @@
       const connectLabel = document.querySelector("#connect-label");
       const sleepToggle = document.querySelector("#sleep");
       const wifiSsid = document.querySelector("#wifi-ssid");
+      const wifiIpAddress = document.querySelector("#wifi-ip-address");
       const wifiSignal = document.querySelector("#wifi-signal");
       const wifiSetupSsid = document.querySelector("#wifi-setup-ssid");
       const wifiSetupPassword = document.querySelector("#wifi-setup-password");
@@ -553,6 +559,7 @@
           control.disabled = true;
         }
         wifiSsid.textContent = "Not connected";
+        wifiIpAddress.textContent = "Unavailable";
         wifiSignal.textContent = "Unavailable";
         connectButton.disabled = false;
       }
@@ -583,6 +590,8 @@
             await service.getCharacteristic(WIFI_SSID_UUID);
           const signalCharacteristic =
             await service.getCharacteristic(WIFI_SIGNAL_UUID);
+          const ipAddressCharacteristic =
+            await service.getCharacteristic(WIFI_IP_UUID);
           for (const [key, uuid] of Object.entries(WIFI_SETUP_UUIDS)) {
             wifiSetupCharacteristics[key] =
               await service.getCharacteristic(uuid);
@@ -593,6 +602,7 @@
           await characteristic.startNotifications();
           await ssidCharacteristic.startNotifications();
           await signalCharacteristic.startNotifications();
+          await ipAddressCharacteristic.startNotifications();
           await wifiSetupCharacteristics.status.startNotifications();
           for (const settingCharacteristic of Object.values(
             settingCharacteristics,
@@ -614,6 +624,10 @@
           signalCharacteristic.addEventListener(
             "characteristicvaluechanged",
             (event) => showText(wifiSignal, event.target.value),
+          );
+          ipAddressCharacteristic.addEventListener(
+            "characteristicvaluechanged",
+            (event) => showText(wifiIpAddress, event.target.value),
           );
           settingCharacteristics.timezone.addEventListener(
             "characteristicvaluechanged",
